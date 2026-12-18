@@ -37,8 +37,17 @@ function net.rsend(to,port,data,block)
 end
 
 -- ordered packet delivery, layer 4?
+local function getHostname()
+ local f=io.open("/etc/hostname","rb")
+ local hostname=os.getenv("HOSTNAME") or (f and f:read()) or computer.address():sub(1,8)
+ if f then
+  f:close()
+ end
+ return hostname
+end
+
 function net.send(to,port,ldata)
- local tdata, hsize = {}, 44 + #(os.getenv("HOSTNAME") or computer.address():sub(1,8)) + #to
+ local tdata, hsize = {}, 44 + #getHostname() + #to
  while hsize+#ldata > net.mtu do
   tdata[#tdata+1] = ldata:sub(1, net.mtu - hsize)
   ldata = ldata:sub(#tdata[#tdata]+1)
