@@ -19,6 +19,7 @@ local event = require "event"
 local component = require "component"
 local computer = require "computer"
 local serial = require "serialization"
+require "minitel.unix"  -- register the events
 
 local hostname = computer.address():sub(1,8)
 local modems = {}

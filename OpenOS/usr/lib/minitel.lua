@@ -1,5 +1,6 @@
 local computer = require "computer"
 local event = require "event"
+local unix = require "minitel.unix"
 local net = {}
 net.mtu = 8192
 net.streamdelay = 30
@@ -118,7 +119,16 @@ local function socket(addr,port,sclose)
  return conn
 end
 
+local loopback = setmetatable({},{__mode = "v"})
+
 function net.open(to,port)
+ if to == "localhost" or to == getHostname() then
+  local ifc = loopback[port]
+  if not ifc then
+   return false, "local port not listening"
+  end
+  return ifc:connect(30)
+ end
  if not net.rsend(to,port,"openstream") then return false, "no ack from host" end
  local st,est,from,rport,data,nport,sclose = computer.uptime()+net.streamdelay, false
  while true do
@@ -145,6 +155,7 @@ function net.open(to,port)
 end
 
 function net.listen(port)
+ -- TODO loopback
  local from, rport, data
  repeat
   _, from, rport, data = event.pull("net_msg")
@@ -157,6 +168,10 @@ function net.listen(port)
 end
 
 function net.flisten(port,listener)
+ local ctl,ifc = unix.localsocket()
+ loopback[port] = ifc
+ -- TODO closeability
+ ctl:flisten(listener)
  local function helper(_,from,rport,data)
   if rport == port and data == "openstream" then
    local nport = math.random(net.minport,net.maxport)
